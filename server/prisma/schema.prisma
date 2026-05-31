@@ -1,0 +1,234 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String?
+  aiConfig  Json     @default("{\"provider\":\"deepseek\",\"apiKey\":\"\",\"model\":\"deepseek-chat\",\"baseUrl\":\"https://api.deepseek.com/v1\"}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  projects      Project[]
+  characters    Character[]
+  plotlines     Plotline[]
+  foreshadowings Foreshadowing[]
+  inspirations  Inspiration[]
+  styleProfiles StyleProfile[]
+
+  @@map("users")
+}
+
+model Project {
+  id              String   @id @default(cuid())
+  name            String
+  description     String?
+  cover           String?
+  localFolderPath String?
+  status          String   @default("draft")
+  styleInstruction String?
+  mainLineSetting  String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  chapters        Chapter[]
+  characters      Character[]
+  plotlines       Plotline[]
+  foreshadowings  Foreshadowing[]
+  inspirations    Inspiration[]
+  styleProfiles   StyleProfile[]
+  textChunks      TextChunk[]
+  outlines        Outline[]
+  @@map("projects")
+}
+
+model Chapter {
+  id             String   @id @default(cuid())
+  title          String   @default("未命名章节")
+  content        String   @default("")
+  wordCount      Int      @default(0)
+  sortOrder      Int      @default(0)
+  status         String   @default("draft")
+  version        Int      @default(1)
+  analysisStatus Json     @default("{}")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  textChunks     TextChunk[]
+  foreshadowings  Foreshadowing[]
+  outlines        Outline[]
+
+  @@map("chapters")
+}
+
+model TextChunk {
+  id         String   @id @default(cuid())
+  content    String
+  chunkIndex Int
+  chapterId  String
+  projectId  String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  chapter Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([chapterId, chunkIndex])
+  @@map("text_chunks")
+}
+
+model Character {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  traits      String?
+  arc         String?
+  avatar      String?
+  age         Int?
+  birthDate   String?
+  gender      String?
+  role        String?     @default("supporting")
+  sceneType   String?
+  sortOrder   Int       @default(0)
+  hidden      Boolean     @default(false)
+  mentionCount Int       @default(0)
+  dynamicLog  Json        @default("[]")
+  appearance  String?
+  background  String?
+  motivation  String?
+  abilities   String?
+  catchphrase String?
+  relationships Json     @default("[]")
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  projectId     String
+  project       Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  foreshadowings Foreshadowing[]
+
+  @@map("characters")
+}
+
+model Plotline {
+  id        String   @id @default(cuid())
+  title     String
+  content   String?
+  type      String   @default("main")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("plotlines")
+}
+
+model Foreshadowing {
+  id                    String   @id @default(cuid())
+  title                 String
+  description           String?
+  target                String?
+  selectedText          String?
+  position              Json?
+  status                String   @default("pending")
+  type                  String?  // 核心主线伏笔 / 阶段剧情伏笔 / 本章有效钩子
+  attractionLevel       String?  // 重点保留 / 本篇闭环 / 追读悬念
+  logicIssues           String?
+  purpose               String?  // 伏笔作用说明
+  futureResolution      String?  // 未来回收方向
+  relatedPlotNode       String?  // 关联主线节点
+  actualResolution      String?  // 原文回收方式
+  resolvedInChapterId   String?
+  deprecationReason     String?
+  relatedOutlineIds     Json?       @default("[]")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  projectId  String
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chapterId  String?
+  chapter    Chapter?  @relation(fields: [chapterId], references: [id])
+  characterId String?
+  character  Character? @relation(fields: [characterId], references: [id])
+  // resolvedInChapterId stored as string, not a relation
+
+  @@map("foreshadowings")
+}
+
+model Outline {
+  id         String   @id @default(cuid())
+  projectId  String
+  chapterId  String?
+  title      String   @default("")
+  content    String   @default("")   // summary text
+  orderNum   Int      @default(0)
+  volumeName String?                 // e.g. "第一卷 初入江湖"
+  arcName    String?                 // e.g. "拜师学艺"
+  // type: "volume" | "arc" | "summary"
+  type       String   @default("summary")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  project Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  chapter Chapter? @relation(fields: [chapterId], references: [id])
+
+  @@index([projectId])
+  @@map("outlines")
+}
+
+model Inspiration {
+  id        String   @id @default(cuid())
+  content   String
+  source    String?
+  notes     String?
+  status    String   @default("generated")
+  isCollect  Boolean  @default(true)
+  relatedOutlineIds Json? @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("inspirations")
+}
+
+model StyleProfile {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  summary     String?
+  settings    Json     @default("{}")
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("style_profiles")
+}

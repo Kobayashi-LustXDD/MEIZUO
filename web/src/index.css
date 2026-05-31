@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-light-bg text-light-text dark:bg-dark-bg dark:text-dark-text transition-colors duration-200;
+    font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  }
+}
+
+/* Tiptap editor styles */
+.ProseMirror {
+  @apply outline-none min-h-[500px] px-8 py-6;
+  font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+}
+
+.ProseMirror p {
+  @apply mb-3 leading-relaxed text-base;
+}
+
+.ProseMirror h1 {
+  @apply text-2xl font-bold mb-4 mt-6;
+}
+
+.ProseMirror h2 {
+  @apply text-xl font-bold mb-3 mt-5;
+}
+
+.ProseMirror h3 {
+  @apply text-lg font-bold mb-2 mt-4;
+}
+
+.ProseMirror ul,
+.ProseMirror ol {
+  @apply mb-4 pl-6;
+}
+
+.ProseMirror li {
+  @apply mb-2;
+}
+
+.ProseMirror blockquote {
+  @apply border-l-4 border-light-accent dark:border-dark-accent pl-4 italic my-4 opacity-80;
+}
+
+.ProseMirror pre {
+  @apply bg-gray-100 dark:bg-gray-800 rounded p-4 my-4 overflow-x-auto;
+}
+
+.ProseMirror code {
+  @apply bg-gray-100 dark:bg-gray-800 rounded px-1 text-sm;
+}
+
+.ProseMirror pre code {
+  @apply bg-transparent p-0;
+}
+
+/* Foreshadow mark - golden wavy underline */
+.foreshadow-mark {
+  background: linear-gradient(180deg, transparent 85%, #C9A96E 85%, #C9A96E 90%, transparent 90%);
+  cursor: pointer;
+  border-bottom: 2px solid #C9A96E;
+}
+
+.ProseMirror p.is-editor-empty:first-child::before {
+  @apply text-light-text-secondary dark:text-dark-text-secondary opacity-40;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
